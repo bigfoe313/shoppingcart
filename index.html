@@ -337,7 +337,7 @@ document.addEventListener("DOMContentLoaded", function () {
     const rate = stateTaxRates[state] || 0;
     
     // Calculate tax and total
-    const tax = (price * rate).toFixed(2);
+    const tax = ((price + shipping) * rate).toFixed(2);
     const total = (price + shipping + parseFloat(tax)).toFixed(2);
 
     // Update the tax display
