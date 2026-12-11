@@ -270,13 +270,11 @@ span.price {
                 <input type="text" id="zip" name="zip" placeholder="">
               </div>
             </div>
-            <h3>Cryptocurrency Payment <br>(1 A-CASH = $1)<br></h3>
+            <h3>ACASH Payment <br>(1 ACASH = $1)<br></h3>
             <input type="number" name="total" value="0.00" id="amount" placeholder="amount" disabled style="width: 106px; font-size: 17px;" />
-              <a href="https://metamask.app.link/dapp/bigfoe313.github.io/ACashExchange/" target="_blank">
-                Get A-CASH
-              </a>
+              <span>Pay with native USDC on Base. Keep a small amount of ETH on Base for network fees.</span>
             <br/>
-            <button type="button" id="payButton" target="_blank" class="btn">Pay A-CASH</button><span>  Receipt emailed</span>
+            <button type="button" id="payButton" class="btn">Pay with ACASH</button><span>  Receipt emailed</span>
             <div id="status"></div>
           </div>
           
@@ -384,47 +382,7 @@ document.addEventListener("DOMContentLoaded", () => {
 });
 </script>
     
-<script>
-    const paymentAddress = "0xD87af162d1b74F628faE4b592Fe5D5f56E0ca630"; // Your wallet address to receive payment
-    const ACASH_CONTRACT = "0xE409011F25cF9eEe516f2922fc400698b9E46A29"; // ACASH CONTRACT Address 
-    const ACASH_ABI = [
-        // Add the rest of the ABI here...
-        {
-            "constant": false,
-            "inputs": [
-                {
-                    "name": "_to",
-                    "type": "address"
-                },
-                {
-                    "name": "_value",
-                    "type": "uint256"
-                }
-            ],
-            "name": "transfer",
-            "outputs": [
-                {
-                    "name": "success",
-                    "type": "bool"
-                }
-            ],
-            "payable": false,
-            "stateMutability": "nonpayable",
-            "type": "function"
-        }
-    ]; // ACASH CONTRACT ABI  
 
-    var web3 = null;
-    var instance = null;
-    var chainId = null;
-
-    async function changeToMain() {
-        await ethereum.request({
-            method: "wallet_switchEthereumChain",
-            params: [{ chainId: "0x1" }], // MAINNET
-        });
-    }
-</script>
 
 <script>
     document.addEventListener("DOMContentLoaded", function() {
@@ -467,62 +425,137 @@ document.addEventListener("DOMContentLoaded", function() {
 </script>
 
 <script>
-document.addEventListener("DOMContentLoaded", function() {
-  document.getElementById("payButton").addEventListener("click", payACASH);
+document.addEventListener("DOMContentLoaded", () => {
+  const payButton = document.getElementById("payButton");
+  const statusBox = document.getElementById("status");
+  const API_BASE = "https://acashmarketplace-backend.onrender.com";
+  const MERCHANT_WALLET = "0xD87af162d1b74F628fae4B592Fe5D5f56E0ca630";
+  const USDC_CONTRACT = "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913";
+  const BASE_CHAIN_HEX = "0x2105";
+  const USDC_ABI = [{
+    "type": "function",
+    "name": "transfer",
+    "stateMutability": "nonpayable",
+    "inputs": [
+      { "name": "to", "type": "address" },
+      { "name": "amount", "type": "uint256" }
+    ],
+    "outputs": [{ "name": "", "type": "bool" }]
+  }];
 
-  async function payACASH() {
-    if (!window.ethereum) {
-      alert("MetaMask is not installed. Please install MetaMask and try again.");
-      return;
-    }
+  function amountFromText(text) {
+    const amount = Number(String(text || "").replace(/[^0-9.]/g, ""));
+    if (!Number.isFinite(amount) || amount < 0) throw new Error("Invalid checkout amount.");
+    return Math.round(amount * 100) / 100;
+  }
+  function setStatus(message, isError = false) {
+    statusBox.textContent = message;
+    statusBox.style.color = isError ? "#b00020" : "#176b35";
+  }
 
-    const web3 = new Web3(window.ethereum);
-    await window.ethereum.enable();
-
+  async function ensureBase() {
     try {
-      const accounts = await ethereum.request({ method: "eth_requestAccounts" });
-      const amt = document.getElementById("amount").value;
-      const email = document.getElementById("email").value;
-      const productTitle = document.getElementById("cartTitle")?.textContent?.trim() || "Product";
-      const productImage = document.querySelector("#cartHeader img")?.src || "";
-      const productId = new URLSearchParams(window.location.search).get("cartProductId") || "N/A";
-      const priceText = document.getElementById("span1")?.textContent || "";
-      const shippingText = document.getElementById("span2")?.textContent || "";
-
-      // Ensure mainnet
-      const chainId = await web3.eth.getChainId();
-      if (chainId != 1) {
-        await ethereum.request({
-          method: "wallet_switchEthereumChain",
-          params: [{ chainId: "0x1" }],
-        });
-      }
-
-      const instance = new web3.eth.Contract(ACASH_ABI, ACASH_CONTRACT);
-
-      instance.methods
-        .transfer(paymentAddress, web3.utils.toWei(amt, "ether"))
-        .send({ from: accounts[0] })
-        .on("transactionHash", async function (hash) {
-          console.log("Transaction hash:", hash);
-
-          // --- Update subject line to include Product ID ---
-          const subjectInput = document.getElementsByName("_subject")[0];
-          subjectInput.value = `Purchase from A-Cash Marketplace - transactionHash = ${hash} | Product ID = ${productId} | Price = ${price} | Shipping = ${shipping} | Tax = ${tax} | Total = ${total} | State = ${state}`;
-
-          // --- Submit seller notification form ---
-          document.getElementById("myForm").submit();
-
-          // Removed buyer confirmation email entirely
-        })
-        .on("error", function (error) {
-          console.error("Transaction error:", error);
-        });
-
-    } catch (err) {
-      console.error("Error in payACASH:", err);
+      await window.ethereum.request({
+        method: "wallet_switchEthereumChain",
+        params: [{ chainId: BASE_CHAIN_HEX }]
+      });
+    } catch (error) {
+      if (error.code !== 4902) throw error;
+      await window.ethereum.request({
+        method: "wallet_addEthereumChain",
+        params: [{
+          chainId: BASE_CHAIN_HEX,
+          chainName: "Base Mainnet",
+          nativeCurrency: { name: "Ether", symbol: "ETH", decimals: 18 },
+          rpcUrls: ["https://mainnet.base.org"],
+          blockExplorerUrls: ["https://basescan.org"]
+        }]
+      });
     }
   }
+
+  async function payWithUsdc() {
+    payButton.disabled = true;
+    try {
+      if (!window.ethereum) throw new Error("MetaMask or another injected wallet is required.");
+      const form = document.getElementById("myForm");
+      const fullName = document.getElementById("fname").value.trim();
+      const email = document.getElementById("email").value.trim();
+      const address = document.getElementById("adr").value.trim();
+      const city = document.getElementById("city").value.trim();
+      const state = document.getElementById("state").value.trim().toUpperCase();
+      const zip = document.getElementById("zip").value.trim();
+      if (!fullName || !/^\S+@\S+\.\S+$/.test(email) || !address || !city || !state || !zip) {
+        throw new Error("Complete all customer and shipping fields before paying.");
+      }
+
+      // Recalculate the current state tax after cart values have been loaded from the URL.
+      document.getElementById("state").dispatchEvent(new Event("input", { bubbles: true }));
+      const regularPrice = Math.round((amountFromText(document.getElementById("span1").textContent) / 0.9) * 100) / 100;
+      const discountedPrice = amountFromText(document.getElementById("span1").textContent);
+      const shipping = amountFromText(document.getElementById("span2").textContent);
+      const tax = amountFromText(document.getElementById("spanTax")?.textContent || "0");
+      const total = amountFromText(document.getElementById("amount").value);
+      const discountAmount = Math.round((regularPrice - discountedPrice) * 100) / 100;
+
+      setStatus("Connecting wallet and switching to Base...");
+      const accounts = await window.ethereum.request({ method: "eth_requestAccounts" });
+      if (!accounts || !accounts[0]) throw new Error("No wallet account was selected.");
+      const payerAddress = accounts[0];
+
+      await ensureBase();
+      const web3 = new Web3(window.ethereum);
+      const chainId = await web3.eth.getChainId();
+      if (Number(chainId) !== 8453) throw new Error("Please switch your wallet to Base Mainnet.");
+
+      const params = new URLSearchParams(window.location.search);
+      const productId = params.get("cartProductId") || params.get("productId") || "N/A";
+      const productDescription = document.getElementById("cartTitle")?.textContent?.trim() || "Marketplace product";
+
+      setStatus("Creating your pending order...");
+      const pendingResponse = await fetch(`${API_BASE}/api/orders/pending`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          fullName, email, walletAddress: payerAddress, address, city, state, zip,
+          productId, productDescription, regularPrice, discountAmount,
+          discountedPrice, shipping, tax, total
+        })
+      });
+      const pending = await pendingResponse.json();
+      if (!pendingResponse.ok) throw new Error(pending.error || "Could not create pending order.");
+      const orderId = pending.orderId;
+
+      setStatus(`Order ${orderId} created. Approve the USDC payment in your wallet...`);
+      const usdc = new web3.eth.Contract(USDC_ABI, USDC_CONTRACT);
+      const receipt = await usdc.methods.transfer(
+        MERCHANT_WALLET,
+        pending.amountBaseUnits
+      ).send({ from: payerAddress });
+
+      const txHash = receipt.transactionHash;
+      setStatus("Payment mined. Verifying the USDC transfer and updating your order ledger...");
+      const verifyResponse = await fetch(`${API_BASE}/api/orders/confirm-usdc`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ orderId, txHash, payerAddress })
+      });
+      const verified = await verifyResponse.json();
+      if (!verifyResponse.ok || !verified.ok) {
+        throw new Error(verified.error || "Payment could not be verified. Keep your transaction hash for support: " + txHash);
+      }
+
+      setStatus(`Payment verified. Order ${orderId} is PAID. Transaction: ${txHash}`);
+      payButton.textContent = "Payment Verified";
+    } catch (error) {
+      console.error("ACASH / Base USDC checkout error:", error);
+      setStatus(error.message || "Payment was not completed.", true);
+    } finally {
+      payButton.disabled = false;
+    }
+  }
+
+  payButton.addEventListener("click", payWithUsdc);
 });
 </script>
 
