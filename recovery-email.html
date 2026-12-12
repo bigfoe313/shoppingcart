@@ -39,8 +39,36 @@ button{margin-top:18px;background:#1769d2;color:#fff;border:0;border-radius:8px;
 <input id="product" name="product_description">
 <label for="address">Shipping address (optional)</label>
 <input id="address" name="shipping_address">
-<button type="submit">Send paid-order emails</button>
+<h3>Order price breakdown (copy the amounts from the Orders sheet)</h3>
+<label for="regular">Regular product price (USD)</label>
+<input id="regular" name="regular_price_usd" type="number" min="0" step="0.01" required>
+<label for="discount">Discount (USD)</label>
+<input id="discount" name="discount_usd" type="number" min="0" step="0.01" required>
+<label for="productPrice">Discounted product price (USD)</label>
+<input id="productPrice" name="discounted_price_usd" type="number" min="0" step="0.01" required>
+<label for="shipping">Shipping (USD)</label>
+<input id="shipping" name="shipping_usd" type="number" min="0" step="0.01" required>
+<label for="tax">Sales tax (USD)</label>
+<input id="tax" name="sales_tax_usd" type="number" min="0" step="0.01" required>
+<label for="total">Total paid (USDC)</label>
+<input id="total" name="order_total_usdc" type="number" min="0" step="0.01" value="4.74" required>
+<button type="submit">Send updated paid-order emails</button>
 </form>
 </main>
+<script>
+document.querySelector("form").addEventListener("submit", function () {
+  const value = id => Number(document.getElementById(id).value || 0).toFixed(2);
+  const details =
+    "Order price breakdown (USD): Regular product price $" + value("regular") +
+    "; discount -$" + value("discount") +
+    "; discounted product price $" + value("productPrice") +
+    "; shipping $" + value("shipping") +
+    "; sales tax $" + value("tax") +
+    "; total paid $" + value("total") + " USDC.";
+  document.querySelector('input[name="_autoresponse"]').value =
+    "Thank you for your purchase from A-Cash Marketplace. Your payment has been verified. " +
+    details + " Order: AC-1797108225325-24C3F3CB. Transaction: 0x773c2ef4bc5fd9ba8fb1ff8c60db5aabc2a11dcd2e434ab90005536d67a65d45. We will process your order shortly.";
+});
+</script>
 </body>
 </html>
