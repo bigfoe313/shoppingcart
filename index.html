@@ -665,7 +665,7 @@ document.addEventListener("DOMContentLoaded", () => {
       const autoresponseField = form.querySelector('input[name="_autoresponse"]');
       if (autoresponseField) {
         autoresponseField.value =
-          `Thank you for your purchase from A-Cash Marketplace. Your payment of ${total.toFixed(2)} USDC on Base has been verified. Order: ${orderId}. Product: ${productDescription}. Transaction: ${txHash}. We will process your order shortly.`;
+          `Thank you for your purchase from A-Cash Marketplace. Your payment has been verified. Order: ${orderId}. Product: ${productDescription}. Order breakdown (USD): Regular product price ${regularPrice.toFixed(2)}; discount -${discountAmount.toFixed(2)}; discounted product price ${discountedPrice.toFixed(2)}; shipping ${shipping.toFixed(2)}; sales tax ${tax.toFixed(2)}; total paid ${total.toFixed(2)} USDC. Payment method: native USDC on Base. Transaction: ${txHash}. We will process your order shortly.`;
       }
 
       setStatus(`Payment verified. Order ${orderId} is PAID. Sending order confirmation emails...`);
