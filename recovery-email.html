@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A-Cash Marketplace — Resend Order Confirmation</title>
+<style>
+body{font-family:Arial,sans-serif;max-width:640px;margin:36px auto;padding:0 18px;line-height:1.5;color:#172033}
+main{border:1px solid #d8dee8;border-radius:12px;padding:22px}
+label{display:block;margin:14px 0 5px;font-weight:600}
+input{box-sizing:border-box;width:100%;padding:11px;border:1px solid #c7ced8;border-radius:6px;font-size:16px}
+button{margin-top:18px;background:#1769d2;color:#fff;border:0;border-radius:8px;padding:13px 18px;font-size:16px;cursor:pointer}
+.note{background:#f3f5f8;padding:12px;border-radius:8px}
+</style>
+</head>
+<body>
+<main>
+<h2>Resend Paid Order Confirmation</h2>
+<p class="note">Payment for this order has already been verified as PAID. This form sends the merchant order notification and customer email; it does not initiate another payment.</p>
+<p><strong>Order:</strong> AC-1797108225325-24C3F3CB<br>
+<strong>Payment:</strong> 4.74 USDC on Base<br>
+<strong>Transaction:</strong> 0x773c2ef4bc5fd9ba8fb1ff8c60db5aabc2a11dcd2e434ab90005536d67a65d45</p>
+<form action="https://formsubmit.co/38fd9c02be2d3bdacaa56cc69ec2d108" method="POST">
+<input type="hidden" name="_subject" value="A-Cash Marketplace: PAID order AC-1797108225325-24C3F3CB">
+<input type="hidden" name="_autoresponse" value="Thank you for your purchase from A-Cash Marketplace. Your payment of 4.74 USDC on Base has been verified. Order: AC-1797108225325-24C3F3CB. Transaction: 0x773c2ef4bc5fd9ba8fb1ff8c60db5aabc2a11dcd2e434ab90005536d67a65d45. We will process your order shortly.">
+<input type="hidden" name="_template" value="table">
+<input type="hidden" name="_captcha" value="true">
+<input type="hidden" name="order_id" value="AC-1797108225325-24C3F3CB">
+<input type="hidden" name="payment_status" value="PAID">
+<input type="hidden" name="payment_method" value="Native USDC on Base">
+<input type="hidden" name="order_total_usdc" value="4.74">
+<input type="hidden" name="transaction_hash" value="0x773c2ef4bc5fd9ba8fb1ff8c60db5aabc2a11dcd2e434ab90005536d67a65d45">
+<input type="hidden" name="payer_wallet" value="0x099c34c636fbD2Aaa8a625ac22A73E8a0c727a51">
+<label for="name">Customer full name (copy from Orders sheet)</label>
+<input id="name" name="name" required>
+<label for="email">Customer email (copy from Orders sheet)</label>
+<input id="email" name="email" type="email" required>
+<label for="product">Product description (optional)</label>
+<input id="product" name="product_description">
+<label for="address">Shipping address (optional)</label>
+<input id="address" name="shipping_address">
+<button type="submit">Send paid-order emails</button>
+</form>
+</main>
+</body>
+</html>
