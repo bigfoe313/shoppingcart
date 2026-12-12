@@ -9,12 +9,10 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css">
     <title>Document</title>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.2.1/jquery.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/web3/1.6.1/web3.min.js"></script>
-    <script src="https://unpkg.com/@metamask/legacy-web3@latest/dist/metamask.web3.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/web3@1.10.4/dist/web3.min.js"></script>
     <script src="https://auth.magic.link/sdk"></script>
     <script src="https://cdn.jsdelivr.net/npm/magic-sdk/dist/magic.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/@magic-ext/connect/dist/extension.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/web3@latest/dist/web3.min.js"></script>
     <script>
 
 let elements = document.getElementsByClassName("price");
@@ -445,6 +443,11 @@ document.addEventListener("DOMContentLoaded", () => {
     if (!Number.isFinite(amount) || amount < 0) throw new Error("Invalid checkout amount.");
     return Math.round(amount * 100) / 100;
   }
+  function pendingAmountBaseUnits(amountUsd) {
+    const cents = Math.round(Number(amountUsd) * 100);
+    if (!Number.isSafeInteger(cents) || cents <= 0) throw new Error("Invalid USDC payment amount.");
+    return String(BigInt(cents) * 10000n);
+  }
   function setStatus(message, isError = false) {
     statusBox.textContent = message;
     statusBox.style.color = isError ? "#b00020" : "#176b35";
@@ -509,6 +512,54 @@ document.addEventListener("DOMContentLoaded", () => {
       const productId = params.get("cartProductId") || params.get("productId") || "N/A";
       const productDescription = document.getElementById("cartTitle")?.textContent?.trim() || "Marketplace product";
 
+      // Preflight the exact native-USDC transfer before creating a pending order.
+      // This checks the deployed token contract, simulates the transfer, and supplies
+      // an explicit gas limit while leaving fee pricing to the wallet/network.
+      setStatus("Checking Base USDC contract and estimating transaction gas...");
+      const usdcCode = await web3.eth.getCode(USDC_CONTRACT);
+      if (!usdcCode || usdcCode === "0x" || usdcCode === "0x0") {
+        throw new Error("The configured USDC contract has no code on Base. Payment was not submitted.");
+      }
+
+      const usdc = new web3.eth.Contract(USDC_ABI, USDC_CONTRACT);
+      const transferMethod = usdc.methods.transfer(MERCHANT_WALLET, pendingAmountBaseUnits(total));
+      let gasEstimate;
+      try {
+        gasEstimate = await transferMethod.estimateGas({ from: payerAddress });
+      } catch (estimateError) {
+        console.error("Base USDC transfer preflight failed:", estimateError);
+        throw new Error("Base could not simulate this USDC transfer, so checkout stopped before payment. Details: " + (estimateError.message || "transfer simulation failed"));
+      }
+
+      const gasEstimateNumber = Number(gasEstimate);
+      if (!Number.isSafeInteger(gasEstimateNumber) || gasEstimateNumber <= 0 || gasEstimateNumber > 200000) {
+        throw new Error("The USDC transfer returned an abnormal gas estimate (" + String(gasEstimate) + "). Payment was not submitted.");
+      }
+      const gasLimit = Math.ceil(gasEstimateNumber * 1.2);
+      let gasPriceWei = "unavailable";
+      let estimatedFeeEth = "unavailable";
+      try {
+        gasPriceWei = await web3.eth.getGasPrice();
+        const feeWei = web3.utils.toBN(String(gasLimit)).mul(web3.utils.toBN(String(gasPriceWei)));
+        estimatedFeeEth = web3.utils.fromWei(feeWei, "ether");
+      } catch (feeError) {
+        console.warn("Could not calculate indicative Base fee:", feeError);
+      }
+
+      console.info("Base USDC checkout preflight", {
+        chainId: Number(chainId),
+        payerAddress,
+        usdcContract: USDC_CONTRACT,
+        merchantWallet: MERCHANT_WALLET,
+        usdcAmountBaseUnits: pendingAmountBaseUnits(total),
+        gasEstimate: gasEstimateNumber,
+        gasLimit,
+        gasPriceWei,
+        indicativeFeeEth: estimatedFeeEth
+      });
+      setStatus("Base transfer simulation passed. Estimated gas: " + gasEstimateNumber +
+        " units; indicative fee: " + estimatedFeeEth + " ETH. Preparing order...");
+
       setStatus("Creating your pending order...");
       const pendingResponse = await fetch(`${API_BASE}/api/orders/pending`, {
         method: "POST",
@@ -523,12 +574,14 @@ document.addEventListener("DOMContentLoaded", () => {
       if (!pendingResponse.ok) throw new Error(pending.error || "Could not create pending order.");
       const orderId = pending.orderId;
 
-      setStatus(`Order ${orderId} created. Approve the USDC payment in your wallet...`);
-      const usdc = new web3.eth.Contract(USDC_ABI, USDC_CONTRACT);
-      const receipt = await usdc.methods.transfer(
-        MERCHANT_WALLET,
-        pending.amountBaseUnits
-      ).send({ from: payerAddress });
+      // Confirm that the server-calculated token amount matches the amount simulated.
+      const expectedAmount = pendingAmountBaseUnits(total);
+      if (String(pending.amountBaseUnits) !== expectedAmount) {
+        throw new Error("The order amount returned by the server does not match the checkout total. No payment was submitted.");
+      }
+
+      setStatus(`Order ${orderId} created. Review the Base USDC transfer and network fee in MetaMask before approving...`);
+      const receipt = await transferMethod.send({ from: payerAddress, gas: String(gasLimit) });
 
       const txHash = receipt.transactionHash;
       setStatus("Payment mined. Verifying the USDC transfer and updating your order ledger...");
