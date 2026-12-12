@@ -595,8 +595,50 @@ document.addEventListener("DOMContentLoaded", () => {
         throw new Error(verified.error || "Payment could not be verified. Keep your transaction hash for support: " + txHash);
       }
 
-      setStatus(`Payment verified. Order ${orderId} is PAID. Transaction: ${txHash}`);
+      // Payment is now verified on Base and the Google Sheets row is Paid.
+      // Submit the existing FormSubmit form only at this point so both the
+      // marketplace notification and customer autoresponse follow confirmed payment.
+      const emailFields = {
+        order_id: orderId,
+        transaction_hash: txHash,
+        payment_status: "PAID",
+        payment_method: "Native USDC on Base",
+        order_total_usdc: total.toFixed(2),
+        regular_price_usd: regularPrice.toFixed(2),
+        discount_usd: discountAmount.toFixed(2),
+        discounted_price_usd: discountedPrice.toFixed(2),
+        shipping_usd: shipping.toFixed(2),
+        sales_tax_usd: tax.toFixed(2),
+        product_id: productId,
+        product_description: productDescription,
+        payer_wallet: payerAddress
+      };
+      Object.entries(emailFields).forEach(([name, value]) => {
+        let field = form.querySelector(`input[name="${name}"]`);
+        if (!field) {
+          field = document.createElement("input");
+          field.type = "hidden";
+          field.name = name;
+          form.appendChild(field);
+        }
+        field.value = String(value ?? "");
+      });
+
+      const subjectField = form.querySelector('input[name="_subject"]');
+      if (subjectField) subjectField.value = `A-Cash Marketplace: PAID order ${orderId}`;
+      const autoresponseField = form.querySelector('input[name="_autoresponse"]');
+      if (autoresponseField) {
+        autoresponseField.value =
+          `Thank you for your purchase from A-Cash Marketplace. Your payment of ${total.toFixed(2)} USDC on Base has been verified. Order: ${orderId}. Product: ${productDescription}. Transaction: ${txHash}. We will process your order shortly.`;
+      }
+
+      setStatus(`Payment verified. Order ${orderId} is PAID. Sending order confirmation emails...`);
       payButton.textContent = "Payment Verified";
+      payButton.disabled = true;
+
+      // Native form submission invokes the configured FormSubmit workflow:
+      // marketplace notification plus the customer autoresponse, then _next redirect.
+      form.submit();
     } catch (error) {
       console.error("ACASH / Base USDC checkout error:", error);
       setStatus(error.message || "Payment was not completed.", true);
