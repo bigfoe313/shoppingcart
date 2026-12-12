@@ -587,16 +587,16 @@ document.addEventListener("DOMContentLoaded", () => {
       setStatus("Waiting for MetaMask to broadcast your Base USDC payment...");
       const sendPromiEvent = transferMethod.send({ from: payerAddress, gas: String(gasLimit) });
       const txHash = await new Promise((resolve, reject) => {
-        let hashCaptured = false;
+        let capturedHash = "";
         sendPromiEvent.once("transactionHash", (hash) => {
-          hashCaptured = true;
+          capturedHash = hash;
           resolve(hash);
         });
         sendPromiEvent.once("error", (sendError) => {
-          if (!hashCaptured) {
+          if (!capturedHash) {
             reject(sendError);
           } else {
-            console.warn("Wallet/provider reported an error after broadcasting transaction " + txHash, sendError);
+            console.warn("Wallet/provider reported an error after broadcasting transaction " + capturedHash, sendError);
           }
         });
       });
