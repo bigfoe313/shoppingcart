@@ -581,18 +581,54 @@ document.addEventListener("DOMContentLoaded", () => {
       }
 
       setStatus(`Order ${orderId} created. Review the Base USDC transfer and network fee in MetaMask before approving...`);
-      const receipt = await transferMethod.send({ from: payerAddress, gas: String(gasLimit) });
-
-      const txHash = receipt.transactionHash;
-      setStatus("Payment mined. Verifying the USDC transfer and updating your order ledger...");
-      const verifyResponse = await fetch(`${API_BASE}/api/orders/confirm-usdc`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ orderId, txHash, payerAddress })
+      // Capture the transaction hash as soon as MetaMask broadcasts it.
+      // Do not wait for Web3.js's default 50-block receipt timeout: the hash
+      // is enough for the backend to verify the transaction independently.
+      setStatus("Waiting for MetaMask to broadcast your Base USDC payment...");
+      const sendPromiEvent = transferMethod.send({ from: payerAddress, gas: String(gasLimit) });
+      const txHash = await new Promise((resolve, reject) => {
+        let hashCaptured = false;
+        sendPromiEvent.once("transactionHash", (hash) => {
+          hashCaptured = true;
+          resolve(hash);
+        });
+        sendPromiEvent.once("error", (sendError) => {
+          if (!hashCaptured) {
+            reject(sendError);
+          } else {
+            console.warn("Wallet/provider reported an error after broadcasting transaction " + txHash, sendError);
+          }
+        });
       });
-      const verified = await verifyResponse.json();
-      if (!verifyResponse.ok || !verified.ok) {
-        throw new Error(verified.error || "Payment could not be verified. Keep your transaction hash for support: " + txHash);
+
+      setStatus("Transaction broadcast: " + txHash + ". Verifying payment on Base...");
+      // The transaction may still be pending when the hash first arrives.
+      // Retry only the backend's explicit not-yet-mined response. All other
+      // validation failures stop immediately; no second transfer is submitted.
+      let verified = null;
+      let lastVerifyError = "";
+      const maxVerificationAttempts = 36;
+      for (let attempt = 1; attempt <= maxVerificationAttempts; attempt++) {
+        const verifyResponse = await fetch(`${API_BASE}/api/orders/confirm-usdc`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ orderId, txHash, payerAddress })
+        });
+        const verifyBody = await verifyResponse.json().catch(() => ({}));
+        if (verifyResponse.ok && verifyBody.ok && verifyBody.status === "Paid") {
+          verified = verifyBody;
+          break;
+        }
+        lastVerifyError = verifyBody.error || "Payment verification failed (HTTP " + verifyResponse.status + ").";
+        if (!verifyResponse.ok && /not yet mined/i.test(lastVerifyError) && attempt < maxVerificationAttempts) {
+          setStatus("Transaction broadcast. Waiting for Base confirmation (" + attempt + "/" + maxVerificationAttempts + ")...");
+          await new Promise(resolve => setTimeout(resolve, 5000));
+          continue;
+        }
+        throw new Error(lastVerifyError + " Keep this transaction hash for support: " + txHash);
+      }
+      if (!verified) {
+        throw new Error("The transaction was broadcast, but Base confirmation is taking longer than expected. Do not pay again. Transaction hash: " + txHash);
       }
 
       // Payment is now verified on Base and the Google Sheets row is Paid.
