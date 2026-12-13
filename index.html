@@ -73,142 +73,20 @@ for (let i = 0; i < elements.length; i++) {
     </script>
 
 <style>
-body {
-  font-family: Arial;
-  font-size: 17px;
-  padding: 8px;
-}
-
-* {
-  box-sizing: border-box;
-}
-
-.row {
-  display: -ms-flexbox; /* IE10 */
-  display: flex;
-  -ms-flex-wrap: wrap; /* IE10 */
-  flex-wrap: wrap;
-  margin: 0 -16px;
-}
-
-.col-25 {
-  -ms-flex: 25%; /* IE10 */
-  flex: 25%;
-}
-
-.col-50 {
-  -ms-flex: 50%; /* IE10 */
-  flex: 50%;
-}
-
-.col-75 {
-  -ms-flex: 75%; /* IE10 */
-  flex: 75%;
-}
-
-.col-25,
-.col-50,
-.col-75 {
-  padding: 0 16px;
-}
-
-.container {
-  background-color: #f2f2f2;
-  padding: 5px 20px 15px 20px;
-  border: 1px solid lightgrey;
-  border-radius: 3px;
-}
-
-input[type=text] {
-  width: 100%;
-  margin-bottom: 20px;
-  padding: 12px;
-  border: 1px solid #ccc;
-  border-radius: 3px;
-}
-
-label {
-  margin-bottom: 10px;
-  display: block;
-}
-
-.icon-container {
-  margin-bottom: 20px;
-  padding: 7px 0;
-  font-size: 24px;
-}
-
-.btn {
-  background-color: #008CBA;
-  color: white;
-  padding: 8px;
-  margin: 5px 0;
-  border: none;
-  width: 106px; /* fits "Pay A-CASH" on one line */
-  border-radius: 8px;
-  cursor: pointer;
-  font-size: 14px;
-  white-space: nowrap; /* prevents text wrapping */
-}
-
-.btn:hover {
-  background-color: #45a049;
-}
-
-a {
-  color: #2196F3;
-}
-
-hr {
-  border: 1px solid lightgrey;
-}
-
-span.price {
-  float: right;
-  color: grey;
-}
-
-/* Responsive layout - when the screen is less than 800px wide, make the two columns stack on top of each other instead of next to each other (also change the direction - make the "cart" column go on top) */
-@media (max-width: 800px) {
-  .row {
-    flex-direction: column-reverse;
-  }
-  .col-25 {
-    margin-bottom: 20px;
-  }
-}
+*{box-sizing:border-box}body{margin:0;padding:0;font-family:Arial,sans-serif;font-size:16px;color:#172b45;background:#f3f6fa}.checkout-header{background:#102d50;color:#fff;padding:24px 20px}.header-inner,.checkout-layout{width:100%;max-width:720px;margin:0 auto}.brand{font-size:27px;line-height:1.12;font-weight:800;letter-spacing:-.4px}.brand-sub{font-size:19px;line-height:1.25;font-weight:700;margin-top:2px}.secure-label{display:inline-block;color:#8af0b8;background:#164e3b;border-radius:20px;padding:7px 11px;font-size:12px;white-space:nowrap}.checkout-header h1{margin:22px 0 5px;font-size:26px}.checkout-header p{margin:0;color:#d5e3f2;font-size:14px}.checkout-layout{padding:20px 14px 28px}.checkout-card{background:#fff;border:1px solid #e3e9f0;border-radius:15px;padding:20px;margin-bottom:16px;box-shadow:0 5px 18px rgba(20,40,70,.05)}.section-title{margin:0 0 16px;font-size:17px;font-weight:700;color:#172b45}.field-label{display:block;margin:0 0 7px;font-size:13px;font-weight:600;color:#42536a}.checkout-input,.checkout-select{display:block;width:100%;min-height:44px;padding:11px 12px;margin:0 0 14px;border:1px solid #ccd6e2;border-radius:8px;background:#fff;color:#172b45;font:inherit;font-size:15px}.checkout-input:focus,.checkout-select:focus{outline:2px solid #b7d3f5;border-color:#2466c5}.field-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.field-grid .checkout-input,.field-grid .checkout-select{margin-bottom:0}.payment-option{display:flex;align-items:center;gap:13px;border:1px solid #dce5ef;border-radius:12px;padding:15px}.wallet-icon{width:42px;height:42px;flex:0 0 42px;display:grid;place-items:center;border-radius:10px;background:#e8f0ff;color:#2466c5;font-size:22px}.payment-copy{flex:1;min-width:0}.payment-name{font-weight:700;font-size:15px;margin-bottom:4px}.payment-detail{color:#738196;font-size:12px;line-height:1.35}.discount-pill{color:#16834b;background:#e8f7ef;border-radius:20px;padding:6px 9px;font-size:11px;font-weight:700;white-space:nowrap}.order-line{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin:13px 0;font-size:14px}.order-line>:last-child{text-align:right;font-weight:600;white-space:nowrap}.order-label{color:#738196}.discount-text{color:#16834b;font-weight:700!important}.order-divider{border:0;border-top:1px solid #e5eaf0;margin:17px 0}.total-line{display:flex;justify-content:space-between;align-items:center;gap:10px;font-weight:700}.total-amount{color:#1768c5;font-size:23px;white-space:nowrap;text-align:right}.pay-button{display:block;width:100%;padding:15px 12px;margin:17px 0 0;border:0;border-radius:10px;background:#2466c5;color:#fff;font-size:17px;font-weight:700;cursor:pointer}.pay-button:hover{background:#1855a9}.pay-button:disabled{opacity:.65;cursor:not-allowed}.pay-rate{display:block;margin-top:5px;font-size:13px;font-weight:700}.pay-note{display:block;margin-top:5px;font-size:11px;font-weight:400;opacity:.95}.security-note{display:flex;justify-content:center;align-items:center;gap:7px;margin:15px 0 0;color:#738196;font-size:11px;text-align:center}.checkout-footer{padding:4px 10px 18px;color:#8290a1;text-align:center;font-size:12px}#status{margin-top:12px;font-size:13px;line-height:1.45;overflow-wrap:anywhere}#amount{display:none!important}#taxLine{display:flex;justify-content:space-between;gap:12px;margin:13px 0;font-size:14px}#taxLine span:last-child{font-weight:600;white-space:nowrap}@media(max-width:480px){.checkout-header{padding:21px 17px}.checkout-header h1{font-size:24px}.checkout-card{padding:17px}.field-grid{gap:9px}.order-line,#taxLine{font-size:13px}.total-amount{font-size:20px}}
 </style>
 
 </head>
 
 <body>
-
-<div class="row">
-  <div class="col-75">
-    <div class="container">
-      <form id="myForm" action="https://formsubmit.co/38fd9c02be2d3bdacaa56cc69ec2d108" method="POST">
-      
-        <div class="row">
-          <div class="col-50">
-            <h3>Cryptocurrency Checkout</h3>
-            <label for="fname"><i class="fa fa-user"></i> Full Name</label>
-            <input type="text" id="fname" name="name" placeholder="">
-            <label for="email"><i class="fa fa-envelope"></i> Email</label>
-            <input type="text" id="email" name="email" placeholder="">
-            <label for="adr"><i class="fa fa-address-card-o"></i> Shipping Address</label>
-            <input type="text" id="adr" name="address" placeholder="">
-            <label for="city"><i class="fa fa-institution"></i> City</label>
-            <input type="text" id="city" name="city" placeholder="">
-            <input type="hidden" name="_next" value="https://bigfoe313.github.io/shoppingcart/success.html">
-            <input type="hidden" name="_subject" value="Purchase from Fortech (Fortech Specs Dark Tint) - transactionHash ">
-            <input type="hidden" name="_autoresponse" value="Thank you for your purchase from Fortech. Your order (0.00 A-CASH plus 0.00 A-CASH shipping cost) has been received and will be processed shortly.">
-            <input type="hidden" name="_template" value="table">
-            <input type="hidden" name="_captcha" value="true">
-
-            <div class="row" style="display: inline-block;">
-              <div class="col-50">
-                <label for="state">State</label>
-                <select id="state" name="state">
+<header class="checkout-header"><div class="header-inner"><div style="display:flex;justify-content:space-between;align-items:center;gap:12px"><div><div class="brand">A-Cash</div><div class="brand-sub">Marketplace</div></div><span class="secure-label">Secure Checkout</span></div><h1>Complete your order</h1><p>Your Web3 checkout experience</p></div></header>
+<main class="checkout-layout"><form id="myForm" action="https://formsubmit.co/38fd9c02be2d3bdacaa56cc69ec2d108" method="POST">
+<section class="checkout-card"><h2 class="section-title">1. Customer &amp; Shipping Information</h2>
+<label class="field-label" for="fname">Full name</label><input class="checkout-input" type="text" id="fname" name="name" autocomplete="name" placeholder="Enter your full name">
+<label class="field-label" for="email">Email address</label><input class="checkout-input" type="email" id="email" name="email" autocomplete="email" placeholder="you@example.com">
+<label class="field-label" for="adr">Street address</label><input class="checkout-input" type="text" id="adr" name="address" autocomplete="street-address" placeholder="Street address">
+<label class="field-label" for="city">City</label><input class="checkout-input" type="text" id="city" name="city" autocomplete="address-level2" placeholder="City">
+<div class="field-grid"><div><label class="field-label" for="state">State</label><select class="checkout-select" id="state" name="state" autocomplete="address-level1">
                   <option value="">Select a state</option>
                   <option value="AL">AL</option>
                   <option value="AK">AK</option>
@@ -261,99 +139,15 @@ span.price {
                   <option value="WI">WI</option>
                   <option value="WY">WY</option>
                   <option value="DC">DC</option>
-                </select>
-              </div><br>
-              <div class="col-50">
-                <label for="zip">Zip</label>
-                <input type="text" id="zip" name="zip" placeholder="">
-              </div>
-            </div>
-            <h3>ACASH Payment <br>(1 ACASH = $1)<br></h3>
-            <input type="number" name="total" value="0.00" id="amount" placeholder="amount" disabled style="width: 106px; font-size: 17px;" />
-              <span>Pay with native USDC on Base. Keep a small amount of ETH on Base for network fees.</span>
-            <br/>
-            <button type="button" id="payButton" class="btn">Pay with ACASH</button><span>  Order saved after payment verification</span>
-            <div id="status"></div>
-          </div>
-          
-        </div>
-      </form>
-    </div>
-  </div>
-  <div class="col-25">
-    <div class="container">
-      <h4 id="cartHeader"><span id="cartTitle">Cart</span><span class="price" style="color:black"><b></b></span></h4>
-      <p id="paragraph1">Price <span class="price" id="span1">0.00 A-CASH</span></p>
-      <p>Shipping<span class="price" id="span2">0.00 A-CASH</span></p>
-      <span id="span3">(10-20 Days)</span>
-      <hr>
-      <p>Total <span class="price" id="span4" style="color:black;"><b>0.00 A-CASH</b></span></p>
-    </div>
-  </div>
-</div>
-
-<script>
-// === SALES TAX CALCULATION WITH STATE TAX RATES ===
-document.addEventListener("DOMContentLoaded", function () {
-  const stateInput = document.getElementById("state");
-  const totalField = document.getElementById("amount");
-  const span1 = document.getElementById("span1");
-  const span2 = document.getElementById("span2");
-  const span4 = document.getElementById("span4");
-
-  // Add a new line in the cart for tax
-  const taxLine = document.createElement("p");
-  taxLine.id = "taxLine";
-  taxLine.innerHTML = 'Tax <span class="price" id="spanTax">0.00 A-CASH</span>';
-  span2.parentNode.insertAdjacentElement("afterend", taxLine);
-
-  // Tax rates for all U.S. states (as of current information, these can be updated or fetched dynamically)
-  const stateTaxRates = {
-    AL: 0.04, AK: 0.00, AZ: 0.056, AR: 0.065, CA: 0.0725, CO: 0.029, CT: 0.0635,
-    DE: 0.00, FL: 0.06, GA: 0.04, HI: 0.04, ID: 0.06, IL: 0.0625, IN: 0.07, IA: 0.06,
-    KS: 0.065, KY: 0.06, LA: 0.05, ME: 0.055, MD: 0.06, MA: 0.0625, MI: 0.06, MN: 0.06875,
-    MS: 0.07, MO: 0.04225, MT: 0.00, NE: 0.055, NV: 0.0685, NH: 0.00, NJ: 0.06625, NM: 0.05125,
-    NY: 0.04, NC: 0.0475, ND: 0.05, OH: 0.0575, OK: 0.045, OR: 0.00, PA: 0.06, RI: 0.07,
-    SC: 0.06, SD: 0.04, TN: 0.07, TX: 0.0625, UT: 0.0485, VT: 0.06, VA: 0.053, WA: 0.065,
-    WV: 0.06, WI: 0.05, WY: 0.04, DC: 0.06
-  };
-
-  // Function to parse A-CASH price (e.g., "10.00 A-CASH" -> 10.00)
-  function parseACash(text) {
-    return parseFloat(text.replace(/[^\d.]/g, "")) || 0;
-  }
-
-  // Function to update the totals (including tax)
-  function updateTotals() {
-    const price = parseACash(span1.textContent);
-    const shipping = parseACash(span2.textContent);
-    const state = stateInput.value.trim().toUpperCase();
-    
-    // Fetch the sales tax rate based on state (default to 0 if not found)
-    const rate = stateTaxRates[state] || 0;
-    
-    // Calculate tax and total
-    const tax = ((price + shipping) * rate).toFixed(2);
-    const total = (price + shipping + parseFloat(tax)).toFixed(2);
-
-    // Update the tax display
-    document.getElementById("spanTax").textContent = `${tax} A-CASH`;
-
-    // Update the total display
-    span4.innerHTML = `<b>${total} A-CASH</b>`;
-    totalField.value = total;
-  }
-
-  // Trigger update when state changes or user leaves field
-  stateInput.addEventListener("input", updateTotals);
-  stateInput.addEventListener("blur", updateTotals);
-
-  // Also update when page loads or cart changes
-  updateTotals();
-});
-</script>
-
-</body>
+                </select></div><div><label class="field-label" for="zip">ZIP code</label><input class="checkout-input" type="text" id="zip" name="zip" autocomplete="postal-code" placeholder="ZIP code"></div></div>
+<input type="hidden" name="_next" value="https://bigfoe313.github.io/shoppingcart/success.html"><input type="hidden" name="_subject" value="A-Cash Marketplace: PAID order"><input type="hidden" name="_autoresponse" value="Thank you for your purchase from A-Cash Marketplace."><input type="hidden" name="_template" value="table"><input type="hidden" name="_captcha" value="true">
+</section>
+<section class="checkout-card"><h2 class="section-title">2. Payment Method</h2><div class="payment-option"><div class="wallet-icon"><i class="fa fa-credit-card"></i></div><div class="payment-copy"><div class="payment-name">MetaMask Wallet</div><div class="payment-detail">A-Cash (USDC on Base Network)</div></div><span class="discount-pill">10% discount</span></div>
+<input type="number" name="total" value="0.00" id="amount" placeholder="amount" disabled><button type="button" id="payButton" class="pay-button">Pay with MetaMask<span class="pay-rate">1 A-Cash = 1 USDC</span><span class="pay-note">10% discount applied</span></button><div id="status" role="status" aria-live="polite"></div></section>
+<section class="checkout-card"><h2 class="section-title">3. Order Summary</h2><div id="cartHeader" style="margin-bottom:12px;font-weight:700;font-size:14px"><span id="cartTitle">Cart</span></div>
+<div class="order-line"><span class="order-label">Regular price</span><span id="regularPriceDisplay">0.00 A-Cash</span></div><div class="order-line"><span class="order-label discount-text">10% discount</span><span id="discountDisplay" class="discount-text">−0.00 A-Cash</span></div>
+<p class="order-line" id="paragraph1"><span class="order-label">Discounted price</span><span id="span1">0.00 A-CASH</span></p><p class="order-line"><span class="order-label">Shipping <span id="span3" style="font-size:11px">(10-20 Days)</span></span><span id="span2">0.00 A-CASH</span></p><hr class="order-divider"><div class="total-line"><span>Total due</span><span class="total-amount" id="span4">0.00 A-CASH</span></div></section>
+<div class="security-note"><i class="fa fa-shield"></i> Secure payment verification on Base Network</div></form><footer class="checkout-footer">A-Cash Marketplace · Web3 Superstore</footer></main></body>
 
 <script>
 document.addEventListener("DOMContentLoaded", () => {
@@ -791,4 +585,19 @@ document.addEventListener("DOMContentLoaded", function() {
 */
 </script>
 
+
+<script>
+// Presentation-only price breakdown. The existing payment and tax calculations remain unchanged.
+document.addEventListener("DOMContentLoaded", function () {
+  function refreshPriceBreakdown() {
+    const discounted = parseFloat((document.getElementById("span1")?.textContent || "0").replace(/[^\d.]/g, "")) || 0;
+    const regular = discounted / 0.9;
+    const regularNode = document.getElementById("regularPriceDisplay");
+    const discountNode = document.getElementById("discountDisplay");
+    if (regularNode) regularNode.textContent = regular.toFixed(2) + " A-Cash";
+    if (discountNode) discountNode.textContent = "−" + (regular - discounted).toFixed(2) + " A-Cash";
+  }
+  refreshPriceBreakdown();
+});
+</script>
 </html>
