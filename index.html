@@ -90,7 +90,7 @@ for (let i = 0; i < elements.length; i++) {
 <label class="field-label" for="adr">Street address</label><input class="checkout-input" type="text" id="adr" name="address" autocomplete="street-address" placeholder="Street address">
 <label class="field-label" for="city">City</label><input class="checkout-input" type="text" id="city" name="city" autocomplete="address-level2" placeholder="City">
 <div class="field-grid"><div><label class="field-label" for="state">State</label><select class="checkout-select" id="state" name="state" autocomplete="address-level1">
-                  <option value="">Select a state</option>
+                  <option value="">Select state</option>
                   <option value="AL">AL</option>
                   <option value="AK">AK</option>
                   <option value="AZ">AZ</option>
@@ -146,7 +146,7 @@ for (let i = 0; i < elements.length; i++) {
 <input type="hidden" name="_next" value="https://bigfoe313.github.io/shoppingcart/success.html"><input type="hidden" name="_subject" value="A-Cash Marketplace: PAID order"><input type="hidden" name="_autoresponse" value="Thank you for your purchase from A-Cash Marketplace."><input type="hidden" name="_template" value="table"><input type="hidden" name="_captcha" value="true">
 </section>
 <section class="checkout-card payment-card"><h2 class="section-title">3. Payment Method</h2><div class="payment-option"><div class="wallet-icon"><i class="fa fa-credit-card"></i></div><div class="payment-copy"><div class="payment-name">MetaMask Wallet</div><div class="payment-detail">A-Cash (USDC on Base Network)</div></div><span class="discount-pill">10% discount</span></div>
-<div class="wallet-info"><div class="wallet-info-line"><span>Total Due:</span><span id="paymentTotalDue">0.00 A-Cash</span></div><div class="wallet-info-line"><span>Available in Wallet:</span><span id="walletUsdcBalance">Connect wallet</span></div><div class="wallet-actions"><a href="https://link.metamask.io/buy?chainId=8453&address=0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913">Buy USDC with MetaMask</a><span class="wallet-hint">Purchase USDC on Base for your wallet</span></div></div><input type="number" name="total" value="0.00" id="amount" placeholder="amount" disabled></section>
+<div class="wallet-info"><div class="wallet-info-line"><span>Total Due:</span><span id="paymentTotalDue">0.00 A-Cash (USDC)</span></div><div class="wallet-info-line"><span>Available in Wallet:</span><span id="walletUsdcBalance">Connect wallet</span></div><div class="wallet-actions"><a href="https://link.metamask.io/buy?chainId=8453&address=0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913">Buy USDC with MetaMask</a><span class="wallet-hint">Purchase USDC on Base for your wallet</span></div></div><input type="number" name="total" value="0.00" id="amount" placeholder="amount" disabled></section>
 <button type="button" id="payButton" class="pay-button">Pay with MetaMask<span class="pay-rate">1 A-Cash = 1 USDC</span><span class="pay-note">10% discount applied</span></button>
 <div id="status" role="status" aria-live="polite"></div>
 <div class="security-note"><i class="fa fa-shield"></i> Secure payment verification on Base Network</div></form><footer class="checkout-footer">A-Cash Marketplace · Web3 Superstore</footer></main></body>
