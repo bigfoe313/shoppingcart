@@ -664,7 +664,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
   function updateTotalDue() {
     const total = Number(totalField?.value || 0);
-    totalNode.textContent = (Number.isFinite(total) ? total : 0).toFixed(2) + " A-Cash";
+    totalNode.textContent = (Number.isFinite(total) ? total : 0).toFixed(2) + " A-Cash (USDC)";
   }
 
   function formatUsdc(rawBalance) {
