@@ -4,6 +4,8 @@
 // and backend verification continue to use that provider unchanged.
 let Web3Auth = null;
 let WEB3AUTH_NETWORK = null;
+let AUTH_CONNECTION = null;
+let WALLET_CONNECTORS = null;
 
 const CLIENT_ID = "BBz0IJyAaEtpuvtTvctpw6RsxgfyqxjIaDT0_559FAWxwjDvOxLRMT8ryjFknT35egewIFIqTPeOiKKewaOhEsk";
 let web3auth = null;
@@ -13,7 +15,7 @@ async function initialize() {
   try {
     // Load the current v11 SDK at runtime so a CDN failure can fall back
     // to the existing injected-wallet path without breaking page startup.
-    ({ Web3Auth, WEB3AUTH_NETWORK } = await import("https://esm.sh/@web3auth/modal@11?bundle"));
+    ({ Web3Auth, WEB3AUTH_NETWORK, AUTH_CONNECTION, WALLET_CONNECTORS } = await import("https://esm.sh/@web3auth/modal@11?bundle"));
     web3auth = new Web3Auth({
       clientId: CLIENT_ID,
       web3AuthNetwork: WEB3AUTH_NETWORK.SAPPHIRE_MAINNET
@@ -44,21 +46,41 @@ async function getProvider() {
   return null;
 }
 
-async function connect() {
+async function connect(mode = "email", email = "") {
   await ready;
+
+  if (mode === "email" && web3auth) {
+    // Force the same passwordless email connection for first-time and returning customers.
+    // The same email identity reconnects to the same embedded wallet.
+    const connection = await web3auth.connectTo(WALLET_CONNECTORS.AUTH, {
+      authConnection: AUTH_CONNECTION.EMAIL_PASSWORDLESS,
+      extraLoginOptions: { login_hint: email }
+    });
+    if (!connection) throw new Error("Email sign-in was cancelled.");
+    const provider = web3auth.connection?.ethereumProvider;
+    if (!provider) throw new Error("Email sign-in did not provide an EVM wallet.");
+    window.dispatchEvent(new CustomEvent("acashwallet:connected", { detail: { provider } }));
+    return provider;
+  }
+
+  // Existing injected wallets connect directly. If no injected wallet is present,
+  // show the SDK wallet selector for supported external wallets (including MetaMask Connect).
+  if (mode === "external" && window.ethereum) {
+    await window.ethereum.request({ method: "eth_requestAccounts" });
+    window.dispatchEvent(new CustomEvent("acashwallet:connected", { detail: { provider: window.ethereum } }));
+    return window.ethereum;
+  }
+
   if (web3auth) {
-    if (!web3auth.connected) {
-      const connection = await web3auth.connect();
-      if (!connection) throw new Error("Wallet connection was cancelled.");
-    }
+    const connection = await web3auth.connect();
+    if (!connection) throw new Error("Wallet connection was cancelled.");
     const provider = web3auth.connection?.ethereumProvider;
     if (!provider) throw new Error("The selected wallet did not provide an EVM account.");
     window.dispatchEvent(new CustomEvent("acashwallet:connected", { detail: { provider } }));
     return provider;
   }
 
-  // Fail-safe: if the SDK CDN is unavailable, retain the existing MetaMask
-  // browser-extension route rather than blocking current wallet customers.
+  // SDK fallback preserves the legacy injected-wallet route if the SDK CDN is unavailable.
   if (window.ethereum) {
     await window.ethereum.request({ method: "eth_requestAccounts" });
     window.dispatchEvent(new CustomEvent("acashwallet:connected", { detail: { provider: window.ethereum } }));
