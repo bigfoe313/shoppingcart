@@ -2,7 +2,8 @@
 // Uses MetaMask Embedded Wallets Web SDK v11 (Sapphire Mainnet).
 // The SDK supplies an EIP-1193 provider; the existing Web3.js USDC checkout
 // and backend verification continue to use that provider unchanged.
-import { Web3Auth, WEB3AUTH_NETWORK } from "https://esm.sh/@web3auth/modal@11?bundle";
+let Web3Auth = null;
+let WEB3AUTH_NETWORK = null;
 
 const CLIENT_ID = "BBz0IJyAaEtpuvtTvctpw6RsxgfyqxjIaDT0_559FAWxwjDvOxLRMT8ryjFknT35egewIFIqTPeOiKKewaOhEsk";
 let web3auth = null;
@@ -10,6 +11,9 @@ let initError = null;
 
 async function initialize() {
   try {
+    // Load the current v11 SDK at runtime so a CDN failure can fall back
+    // to the existing injected-wallet path without breaking page startup.
+    ({ Web3Auth, WEB3AUTH_NETWORK } = await import("https://esm.sh/@web3auth/modal@11?bundle"));
     web3auth = new Web3Auth({
       clientId: CLIENT_ID,
       web3AuthNetwork: WEB3AUTH_NETWORK.SAPPHIRE_MAINNET
