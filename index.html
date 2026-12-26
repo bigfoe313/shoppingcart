@@ -10,6 +10,7 @@
     <title>Document</title>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.2.1/jquery.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/web3@1.10.4/dist/web3.min.js"></script>
+    <script type="module" src="./wallet-connection.js"></script>
     <script src="https://auth.magic.link/sdk"></script>
     <script src="https://cdn.jsdelivr.net/npm/magic-sdk/dist/magic.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/@magic-ext/connect/dist/extension.js"></script>
@@ -145,9 +146,9 @@ for (let i = 0; i < elements.length; i++) {
                 </select></div><div><label class="field-label" for="zip">ZIP code</label><input class="checkout-input" type="text" id="zip" name="zip" autocomplete="postal-code" placeholder="ZIP code"></div></div>
 <input type="hidden" name="_next" value="https://bigfoe313.github.io/shoppingcart/success.html"><input type="hidden" name="_subject" value="A-Cash Marketplace: PAID order"><input type="hidden" name="_autoresponse" value="Thank you for your purchase from A-Cash Marketplace."><input type="hidden" name="_template" value="table"><input type="hidden" name="_captcha" value="true">
 </section>
-<section class="checkout-card payment-card"><h2 class="section-title">3. Payment Method</h2><div class="payment-option"><div class="wallet-icon"><i class="fa fa-credit-card"></i></div><div class="payment-copy"><div class="payment-name">MetaMask Wallet</div><div class="payment-detail">A-Cash (USDC on Base Network)</div></div><span class="discount-pill">10% discount</span></div>
+<section class="checkout-card payment-card"><h2 class="section-title">3. Payment Method</h2><div class="payment-option"><div class="wallet-icon"><i class="fa fa-credit-card"></i></div><div class="payment-copy"><div class="payment-name">A-Cash Wallet</div><div class="payment-detail">Sign in with email or connect an existing wallet · USDC on Base</div></div><span class="discount-pill">10% discount</span></div>
 <div class="wallet-info"><div class="wallet-info-line"><span>Total Due:</span><span id="paymentTotalDue">0.00 A-Cash (USDC)</span></div><div class="wallet-info-line"><span>Available in Wallet:</span><span id="walletUsdcBalance">Connect wallet</span></div><div class="wallet-actions"><a href="https://link.metamask.io/buy?chainId=8453&address=0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913">Buy USDC with MetaMask</a><span class="wallet-hint">Purchase USDC on Base for your wallet</span></div></div><input type="number" name="total" value="0.00" id="amount" placeholder="amount" disabled></section>
-<button type="button" id="payButton" class="pay-button">Pay with MetaMask<span class="pay-rate">1 A-Cash = 1 USDC</span><span class="pay-note">10% discount applied</span></button>
+<button type="button" id="payButton" class="pay-button">Continue with Wallet<span class="pay-rate">1 A-Cash = 1 USDC</span><span class="pay-note">10% discount applied</span></button>
 <div id="status" role="status" aria-live="polite"></div>
 <div class="security-note"><i class="fa fa-shield"></i> Secure payment verification on Base Network</div></form><footer class="checkout-footer">A-Cash Marketplace · Web3 Superstore</footer></main></body>
 
@@ -249,15 +250,15 @@ document.addEventListener("DOMContentLoaded", () => {
     statusBox.style.color = isError ? "#b00020" : "#176b35";
   }
 
-  async function ensureBase() {
+  async function ensureBase(provider) {
     try {
-      await window.ethereum.request({
+      await provider.request({
         method: "wallet_switchEthereumChain",
         params: [{ chainId: BASE_CHAIN_HEX }]
       });
     } catch (error) {
       if (error.code !== 4902) throw error;
-      await window.ethereum.request({
+      await provider.request({
         method: "wallet_addEthereumChain",
         params: [{
           chainId: BASE_CHAIN_HEX,
@@ -273,7 +274,6 @@ document.addEventListener("DOMContentLoaded", () => {
   async function payWithUsdc() {
     payButton.disabled = true;
     try {
-      if (!window.ethereum) throw new Error("MetaMask or another injected wallet is required.");
       const form = document.getElementById("myForm");
       const fullName = document.getElementById("fname").value.trim();
       const email = document.getElementById("email").value.trim();
@@ -294,13 +294,16 @@ document.addEventListener("DOMContentLoaded", () => {
       const total = amountFromText(document.getElementById("amount").value);
       const discountAmount = Math.round((regularPrice - discountedPrice) * 100) / 100;
 
+      setStatus("Sign in with email or connect your existing wallet...");
+      await window.ACashWalletReady;
+      const walletProvider = await window.ACashWallet.connect();
       setStatus("Connecting wallet and switching to Base...");
-      const accounts = await window.ethereum.request({ method: "eth_requestAccounts" });
+      const accounts = await walletProvider.request({ method: "eth_requestAccounts" });
       if (!accounts || !accounts[0]) throw new Error("No wallet account was selected.");
       const payerAddress = accounts[0];
 
-      await ensureBase();
-      const web3 = new Web3(window.ethereum);
+      await ensureBase(walletProvider);
+      const web3 = new Web3(walletProvider);
       const chainId = await web3.eth.getChainId();
       if (Number(chainId) !== 8453) throw new Error("Please switch your wallet to Base Mainnet.");
 
@@ -681,7 +684,9 @@ document.addEventListener("DOMContentLoaded", () => {
       return;
     }
     try {
-      const web3 = new Web3(window.ethereum);
+      const walletProvider = await window.ACashWallet.getProvider();
+      if (!walletProvider) { balanceNode.textContent = "Sign in or connect wallet"; return; }
+      const web3 = new Web3(walletProvider);
       const chainId = await web3.eth.getChainId();
       if (Number(chainId) !== 8453) {
         balanceNode.textContent = "Switch to Base";
@@ -703,15 +708,23 @@ document.addEventListener("DOMContentLoaded", () => {
     new MutationObserver(updateTotalDue).observe(span4, { childList: true, subtree: true, characterData: true });
   }
 
-  if (window.ethereum) {
-    window.ethereum.request({ method: "eth_accounts" })
-      .then(accounts => refreshWallet(accounts && accounts[0]))
-      .catch(() => { balanceNode.textContent = "Connect wallet"; });
-    window.ethereum.on?.("accountsChanged", accounts => refreshWallet(accounts && accounts[0]));
-    window.ethereum.on?.("chainChanged", () => refreshWallet(connectedAddress));
-  } else {
-    balanceNode.textContent = "Open in MetaMask";
-  }
+  window.ACashWalletReady.then(async () => {
+    const provider = await window.ACashWallet.getProvider();
+    if (!provider) { balanceNode.textContent = "Sign in or connect wallet"; return; }
+    const accounts = await provider.request({ method: "eth_accounts" }).catch(() => []);
+    await refreshWallet(accounts && accounts[0]);
+    provider.on?.("accountsChanged", accounts => refreshWallet(accounts && accounts[0]));
+    provider.on?.("chainChanged", () => refreshWallet(connectedAddress));
+  }).catch(error => {
+    console.warn("Embedded wallet SDK initialization failed:", error);
+    balanceNode.textContent = window.ethereum ? "Connect wallet" : "Wallet service unavailable";
+  });
+  window.addEventListener("acashwallet:connected", async event => {
+    const provider = event.detail?.provider;
+    if (!provider) return;
+    const accounts = await provider.request({ method: "eth_accounts" }).catch(() => []);
+    await refreshWallet(accounts && accounts[0]);
+  });
 });
 </script>
 </html>
