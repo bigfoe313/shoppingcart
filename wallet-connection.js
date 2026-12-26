@@ -18,7 +18,23 @@ async function initialize() {
     ({ Web3Auth, WEB3AUTH_NETWORK, AUTH_CONNECTION, WALLET_CONNECTORS } = await import("https://esm.sh/@web3auth/modal@11?bundle"));
     web3auth = new Web3Auth({
       clientId: CLIENT_ID,
-      web3AuthNetwork: WEB3AUTH_NETWORK.SAPPHIRE_MAINNET
+      web3AuthNetwork: WEB3AUTH_NETWORK.SAPPHIRE_MAINNET,
+      // Keep the SDK wallet picker focused on external wallets. Email is handled
+      // by the dedicated "Continue with Email" button through connectTo().
+      modalConfig: {
+        connectors: {
+          [WALLET_CONNECTORS.AUTH]: {
+            label: "auth",
+            showOnModal: false,
+            loginMethods: {
+              email_passwordless: {
+                name: "email passwordless login",
+                showOnModal: false
+              }
+            }
+          }
+        }
+      }
     });
     await web3auth.init();
     return web3auth;
