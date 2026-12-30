@@ -10,7 +10,9 @@
     <title>Document</title>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.2.1/jquery.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/web3@1.10.4/dist/web3.min.js"></script>
+    <script src="./web3auth.bundle.js"></script>
     <script type="module" src="./wallet-connection.js"></script>
+    <script src="./dist/stripe-onramp.js"></script>
     <script src="https://auth.magic.link/sdk"></script>
     <script src="https://cdn.jsdelivr.net/npm/magic-sdk/dist/magic.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/@magic-ext/connect/dist/extension.js"></script>
@@ -147,8 +149,16 @@ for (let i = 0; i < elements.length; i++) {
 <input type="hidden" name="_next" value="https://bigfoe313.github.io/shoppingcart/success.html"><input type="hidden" name="_subject" value="A-Cash Marketplace: PAID order"><input type="hidden" name="_autoresponse" value="Thank you for your purchase from A-Cash Marketplace."><input type="hidden" name="_template" value="table"><input type="hidden" name="_captcha" value="true">
 </section>
 <section class="checkout-card payment-card"><h2 class="section-title">3. Payment Method</h2><div class="payment-option"><div class="wallet-icon"><i class="fa fa-credit-card"></i></div><div class="payment-copy"><div class="payment-name">A-Cash Wallet</div><div class="payment-detail">Pay with your A-Cash wallet using USDC on Base.</div></div><span class="discount-pill">10% discount</span></div>
-<div class="wallet-info"><div class="wallet-info-line"><span>Total Due:</span><span id="paymentTotalDue">0.00 A-Cash (USDC)</span></div><div class="wallet-info-line"><span>Available in Wallet:</span><span id="walletUsdcBalance">Connect wallet</span></div><div class="wallet-actions"><a href="https://link.metamask.io/buy?chainId=8453&address=0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913">Buy USDC with MetaMask</a><span class="wallet-hint">Purchase USDC on Base for your wallet</span></div></div><input type="number" name="total" value="0.00" id="amount" placeholder="amount" disabled></section>
-<button type="button" id="payButton" class="pay-button">Continue with Email<span class="pay-rate">Sign in or create your A-Cash wallet</span><span class="pay-note">Use the same email address each time you return</span></button><button type="button" id="externalWalletButton" class="wallet-secondary-button">Connect an Existing Crypto Wallet</button><p class="wallet-auth-hint">Already use MetaMask or another compatible wallet? Connect it to pay with USDC.</p>
+<div class="wallet-info"><div class="wallet-info-line"><span>Total Due:</span><span id="paymentTotalDue">0.00 A-Cash (USDC)</span></div><div class="wallet-info-line"><span>Available in Wallet:</span><span id="walletUsdcBalance">Connect wallet</span></div>
+<div class="wallet-info-line"><span>Wallet Address:</span><span id="connectedWalletAddress" style="overflow-wrap:anywhere;font-size:12px">Not connected</span></div><div class="wallet-actions"><a href="https://link.metamask.io/buy?chainId=8453&address=0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913">Buy USDC with MetaMask</a><span class="wallet-hint">Purchase USDC on Base for your wallet</span>
+<button type="button" id="buyUsdcCardButton" class="wallet-secondary-button" style="margin-top:8px">Buy USDC with Credit or Debit Card</button>
+<span class="wallet-hint">Purchase USDC directly into your connected A-Cash wallet</span>
+<div id="stripe-onramp-container" style="display:none;width:100%;margin-top:16px">
+  <div id="stripe-onramp-element"></div>
+</div>
+</div></div><input type="number" name="total" value="0.00" id="amount" placeholder="amount" disabled></section>
+<button type="button" id="payButton" class="pay-button">Continue with Email<span class="pay-rate">Sign in or create your A-Cash wallet</span><span class="pay-note">Use the same email address each time you return</span></button><button type="button" id="externalWalletButton" class="wallet-secondary-button">Connect an Existing Crypto Wallet</button>
+<p class="wallet-auth-hint">Already use MetaMask or another compatible wallet? Connect it to pay with USDC.</p>
 <div id="status" role="status" aria-live="polite"></div>
 <div class="security-note"><i class="fa fa-shield"></i> Secure payment verification on Base Network</div></form><footer class="checkout-footer">A-Cash Marketplace · Web3 Superstore</footer></main></body>
 
@@ -300,7 +310,9 @@ document.addEventListener("DOMContentLoaded", () => {
       await window.ACashWalletReady;
       const walletProvider = await window.ACashWallet.connect(walletMode, email);
       setStatus("Connecting wallet and switching to Base...");
-      const accounts = await walletProvider.request({ method: "eth_requestAccounts" });
+      const accounts = await walletProvider.request({
+        method: walletMode === "email" ? "eth_accounts" : "eth_requestAccounts"
+      });
       if (!accounts || !accounts[0]) throw new Error("No wallet account was selected.");
       const payerAddress = accounts[0];
 
@@ -492,6 +504,115 @@ document.addEventListener("DOMContentLoaded", () => {
 
 <script>
 document.addEventListener("DOMContentLoaded", () => {
+  const button = document.getElementById("buyUsdcCardButton");
+  const container = document.getElementById("stripe-onramp-container");
+  const emailInput = document.getElementById("email");
+  const status = document.getElementById("status");
+
+  const STRIPE_PUBLISHABLE_KEY = "pk_test_51MRRGTCpAOggDTtkoUCeDVsgIl6Hz4RV4v8SfUFi8m8Tm6coGGzJh9U1hGnTssA2GPMt38VMwfZ1o5dAZSEDbIrO004Qvay1P5";
+  const LOCAL_API_BASE =
+    (location.hostname === "localhost" ||
+     location.hostname === "127.0.0.1" ||
+     location.hostname.endsWith(".loca.lt"))
+      ? "http://localhost:4000"
+      : "https://acashmarketplace-backend.onrender.com";
+  const BASE_CHAIN_ID = "0x2105";
+
+  let onrampMounted = false;
+
+  if (!button || !container) return;
+
+  button.addEventListener("click", async () => {
+    if (onrampMounted) return;
+
+    button.disabled = true;
+
+    try {
+      if (!window.ACashWallet || !window.loadStripeOnramp) {
+        throw new Error("The wallet or Stripe component has not loaded. Refresh the page and try again.");
+      }
+
+      await window.ACashWalletReady;
+
+      let provider = await window.ACashWallet.getProvider();
+
+      if (!provider) {
+        const email = emailInput?.value.trim();
+
+        if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+          throw new Error("Enter your email address first so we can connect your A-Cash wallet.");
+        }
+
+        provider = await window.ACashWallet.connect("email", email);
+      }
+
+      const accounts = await provider.request({ method: "eth_accounts" });
+      const walletAddress = accounts?.[0];
+
+      if (!walletAddress) {
+        throw new Error("No connected wallet account was found.");
+      }
+
+      let chainId = await provider.request({ method: "eth_chainId" });
+
+      if (chainId.toLowerCase() !== BASE_CHAIN_ID) {
+        await provider.request({
+          method: "wallet_switchEthereumChain",
+          params: [{ chainId: BASE_CHAIN_ID }]
+        });
+      }
+
+      const response = await fetch(
+        LOCAL_API_BASE + "/api/stripe-onramp-session",
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ walletAddress })
+        }
+      );
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.error || "Could not create the Stripe purchase session.");
+      }
+
+      if (data.livemode !== false || !data.client_secret) {
+        throw new Error("Stripe did not return a valid test-mode session.");
+      }
+
+      if (!STRIPE_PUBLISHABLE_KEY.startsWith("pk_test_") ||
+          STRIPE_PUBLISHABLE_KEY.includes("REPLACE_WITH")) {
+        throw new Error("The Stripe test publishable key has not been added yet.");
+      }
+
+      const stripeOnramp = await window.loadStripeOnramp(
+        STRIPE_PUBLISHABLE_KEY
+      );
+
+      const onrampSession = stripeOnramp.createSession({
+        clientSecret: data.client_secret
+      });
+
+      container.style.display = "block";
+      onrampSession.mount("#stripe-onramp-element");
+      onrampMounted = true;
+
+      status.textContent = "Stripe card purchase is ready. Complete the test purchase in the panel below.";
+      status.style.color = "#1768c5";
+
+    } catch (error) {
+      status.textContent = error.message || "Unable to start the card purchase.";
+      status.style.color = "#c0392b";
+    } finally {
+      button.disabled = false;
+    }
+  });
+});
+</script>
+
+<script>
+document.addEventListener("DOMContentLoaded", () => {
   const urlParams = new URLSearchParams(window.location.search);
   const cartTitle = document.getElementById("cartTitle");
 
@@ -662,6 +783,7 @@ document.addEventListener("DOMContentLoaded", function () {
 document.addEventListener("DOMContentLoaded", () => {
   const totalNode = document.getElementById("paymentTotalDue");
   const balanceNode = document.getElementById("walletUsdcBalance");
+  const addressNode = document.getElementById("connectedWalletAddress");
   const totalField = document.getElementById("amount");
   const span4 = document.getElementById("span4");
   const stateField = document.getElementById("state");
@@ -681,14 +803,15 @@ document.addEventListener("DOMContentLoaded", () => {
     return whole.toString() + "." + cents.toString().padStart(2, "0") + " A-Cash (USDC)";
   }
 
-  async function refreshWallet(address) {
+  async function refreshWallet(address, walletProvider = null) {
     connectedAddress = address || "";
+    addressNode.textContent = connectedAddress || "Not connected";
     if (!connectedAddress) {
       balanceNode.textContent = "Connect wallet";
       return;
     }
     try {
-      const walletProvider = await window.ACashWallet.getProvider();
+      walletProvider = walletProvider || await window.ACashWallet.getProvider();
       if (!walletProvider) { balanceNode.textContent = "Sign in or connect wallet"; return; }
       const web3 = new Web3(walletProvider);
       const chainId = await web3.eth.getChainId();
@@ -717,8 +840,8 @@ document.addEventListener("DOMContentLoaded", () => {
     if (!provider) { balanceNode.textContent = "Sign in or connect wallet"; return; }
     const accounts = await provider.request({ method: "eth_accounts" }).catch(() => []);
     await refreshWallet(accounts && accounts[0]);
-    provider.on?.("accountsChanged", accounts => refreshWallet(accounts && accounts[0]));
-    provider.on?.("chainChanged", () => refreshWallet(connectedAddress));
+    provider.on?.("accountsChanged", accounts => refreshWallet(accounts && accounts[0], provider));
+    provider.on?.("chainChanged", () => refreshWallet(connectedAddress, provider));
   }).catch(error => {
     console.warn("Embedded wallet SDK initialization failed:", error);
     balanceNode.textContent = window.ethereum ? "Connect wallet" : "Wallet service unavailable";
@@ -727,7 +850,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const provider = event.detail?.provider;
     if (!provider) return;
     const accounts = await provider.request({ method: "eth_accounts" }).catch(() => []);
-    await refreshWallet(accounts && accounts[0]);
+    await refreshWallet(accounts && accounts[0], provider);
   });
 });
 </script>
